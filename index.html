@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIXIT: an AI that negotiates your bills</title>
+<meta name="description" content="NIXIT is an autonomous AI that negotiates US household bills (utilities, internet, phone) for you, entirely over email.">
+<style>
+:root{
+  --ink:#1d1d1f; --muted:#6e6e73; --line:rgba(255,255,255,.7);
+  --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.72);
+  --accent:#0071e3; --mint:#14b8a6;
+  --radius:28px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; line-height:1.5;
+  background:#f5f5f7; min-height:100vh; overflow-x:hidden;
+}
+/* soft colour fields behind the glass */
+.bg{position:fixed; inset:0; z-index:-1; overflow:hidden; background:linear-gradient(180deg,#fbfbfd 0%,#f1f3f8 100%)}
+.bg i{position:absolute; border-radius:50%; filter:blur(90px); opacity:.55}
+.bg i:nth-child(1){width:46vw;height:46vw;left:-10vw;top:-12vw;background:#bfe0ff}
+.bg i:nth-child(2){width:40vw;height:40vw;right:-8vw;top:8vh;background:#c9f5ea}
+.bg i:nth-child(3){width:44vw;height:44vw;left:22vw;bottom:-22vw;background:#e3d7ff}
+
+.glass{
+  background:var(--glass);
+  -webkit-backdrop-filter:saturate(180%) blur(28px); backdrop-filter:saturate(180%) blur(28px);
+  border:1px solid var(--line);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 20px 50px -20px rgba(30,40,80,.18);
+  border-radius:var(--radius);
+}
+
+nav{
+  position:sticky; top:14px; z-index:10; margin:14px auto 0; max-width:980px;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 14px 12px 24px; border-radius:999px;
+}
+.logo{font-weight:700; letter-spacing:.14em; font-size:17px}
+nav a.btn{padding:9px 18px; font-size:14px}
+.btn{
+  display:inline-block; text-decoration:none; background:var(--accent); color:#fff;
+  padding:14px 26px; border-radius:999px; font-weight:600; font-size:17px;
+  transition:transform .2s, box-shadow .2s; box-shadow:0 8px 22px -8px rgba(0,113,227,.6);
+}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:var(--glass-strong); color:var(--ink); box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 8px 22px -12px rgba(30,40,80,.25); border:1px solid var(--line)}
+
+main{max-width:980px; margin:0 auto; padding:0 22px}
+.hero{text-align:center; padding:110px 0 90px}
+.eyebrow{font-size:14px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#0b7a6e; margin:0 0 18px}
+h1{font-size:clamp(44px,8vw,84px); line-height:1.03; letter-spacing:-.025em; margin:0 auto 22px; max-width:15ch; font-weight:700}
+h1 span{background:linear-gradient(90deg,#0071e3,#14b8a6); -webkit-background-clip:text; background-clip:text; color:transparent}
+.lede{font-size:clamp(19px,2.4vw,24px); color:var(--muted); max-width:34em; margin:0 auto 34px}
+.cta{display:flex; gap:12px; justify-content:center; flex-wrap:wrap}
+
+section{padding:56px 0}
+h2{font-size:clamp(30px,5vw,48px); letter-spacing:-.02em; line-height:1.08; margin:0 0 14px; font-weight:700}
+.sub{color:var(--muted); font-size:19px; max-width:36em; margin:0 0 34px}
+.grid{display:grid; gap:18px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{padding:30px}
+.card .n{font-size:13px; font-weight:700; letter-spacing:.14em; color:#0b7a6e; text-transform:uppercase; margin-bottom:10px}
+.card h3{margin:0 0 8px; font-size:23px; letter-spacing:-.01em}
+.card p{margin:0; color:var(--muted); font-size:16.5px}
+
+.status{padding:38px}
+.row{display:flex; justify-content:space-between; align-items:center; gap:16px; padding:18px 0; border-top:1px solid rgba(0,0,0,.07)}
+.row:first-of-type{border-top:0}
+.row b{font-size:18px} .row small{display:block; color:var(--muted); font-size:15px; font-weight:400; margin-top:2px}
+.pill{white-space:nowrap; font-size:13px; font-weight:600; padding:6px 14px; border-radius:999px}
+.pill.live{background:rgba(20,184,166,.16); color:#0b7a6e}
+.pill.next{background:rgba(255,159,10,.18); color:#a35f00}
+
+.founder{padding:42px; text-align:left}
+.founder p{color:var(--muted); font-size:18px; max-width:38em}
+.founder a{color:var(--accent); text-decoration:none; font-weight:600}
+
+.slides{display:grid; gap:18px}
+.slide{padding:40px; min-height:260px}
+.slide .tag{font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#0b7a6e; margin:0 0 12px}
+.slide h3{font-size:clamp(24px,3.6vw,34px); line-height:1.12; letter-spacing:-.015em; margin:0 0 18px}
+.slide .mini{display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.slide .mini div{background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.8); border-radius:20px; padding:20px}
+.slide .mini b{display:block; font-size:19px; margin-bottom:6px}
+.slide .mini span{color:var(--muted); font-size:15.5px}
+.slide .mini span.big{font-size:34px;font-size:34px; font-weight:700; letter-spacing:-.02em; background:linear-gradient(90deg,#0071e3,#14b8a6); -webkit-background-clip:text; background-clip:text; color:transparent; display:block; margin-bottom:4px}
+.slide p.note{color:var(--muted); font-size:14px; margin:18px 0 0}
+.dl{margin-top:26px}
+footer{max-width:980px; margin:30px auto 50px; padding:0 22px; color:var(--muted); font-size:14px; text-align:center}
+@media (max-width:600px){ .hero{padding:70px 0 60px} .row{flex-direction:column; align-items:flex-start} nav .logo{font-size:15px} }
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+
+<nav class="glass">
+  <div class="logo">NIXIT</div>
+  <a class="btn" href="mailto:prempuja992244@gmail.com?subject=NIXIT">Get in touch</a>
+</nav>
+
+<main>
+  <div class="hero">
+    <p class="eyebrow">For US households</p>
+    <h1>Lower bills, <span>negotiated for you.</span></h1>
+    <p class="lede">NIXIT is an autonomous AI that negotiates your utility, internet and phone bills with your providers, entirely over email.</p>
+    <div class="cta">
+      <a class="btn" href="mailto:prempuja992244@gmail.com?subject=NIXIT%20early%20access">Request early access</a>
+      <a class="btn ghost" href="#deck">See the slides</a>
+    </div>
+  </div>
+
+  <section id="how">
+    <h2>You skip the hold music.</h2>
+    <p class="sub">Negotiating a bill takes time and persistence that most people don’t have. NIXIT does it for you, and keeps going until there is an outcome.</p>
+    <div class="grid">
+      <div class="card glass"><div class="n">Step 1</div><h3>Identify</h3><p>NIXIT reads your bill and finds where a lower price is realistic.</p></div>
+      <div class="card glass"><div class="n">Step 2</div><h3>Negotiate</h3><p>It writes to your provider and handles the back-and-forth by email.</p></div>
+      <div class="card glass"><div class="n">Step 3</div><h3>Follow up</h3><p>It remembers every conversation, follows up, and shows you the result.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Where we are.</h2>
+    <p class="sub">NIXIT is built and pre-launch. We are being open about what works today and what comes next.</p>
+    <div class="status glass">
+      <div class="row"><div><b>AI-suggested mode</b><small>The AI suggests the next move in a negotiation; you approve it.</small></div><span class="pill live">Working today</span></div>
+      <div class="row"><div><b>Manual mode</b><small>You run the negotiation with the AI’s help.</small></div><span class="pill live">Working today</span></div>
+      <div class="row"><div><b>Full auto mode</b><small>The AI negotiates end to end, with no one in the loop.</small></div><span class="pill next">After bank and billing integrations</span></div>
+    </div>
+  </section>
+
+  <section id="deck">
+    <h2>The company in slides.</h2>
+    <p class="sub">The same story we share with partners, on one page: what NIXIT is, how it works, where it stands and how it earns.</p>
+    <div class="slides">
+
+      <div class="slide glass"><p class="tag">The problem</p>
+        <h3>Negotiating a bill takes time and persistence that most people don’t have.</h3>
+        <div class="mini">
+          <div><b>Slow</b><span>Hold music, call-backs and scripts for every provider, every year.</span></div>
+          <div><b>Easy to skip</b><span>Most people never ask, so they keep paying the price they were first given.</span></div>
+          <div><b>Repeated</b><span>Rates reset, promotions expire and the whole conversation starts again.</span></div>
+        </div></div>
+
+      <div class="slide glass"><p class="tag">The solution</p>
+        <h3>NIXIT negotiates on the customer’s behalf, by email.</h3>
+        <div class="mini">
+          <div><b>1. Identify</b><span>AI reads the bill and finds where a lower price is realistic.</span></div>
+          <div><b>2. Negotiate</b><span>NIXIT writes to the provider and handles the back-and-forth.</span></div>
+          <div><b>3. Follow up</b><span>It keeps going until there is an outcome, then shows the customer the result.</span></div>
+        </div>
+        <p class="note">Why AI: it is fast, it remembers each negotiation and it handles many customers at once. A human negotiator can go on leave or be replaced mid-negotiation, and the tone and continuity are lost.</p></div>
+
+      <div class="slide glass"><p class="tag">Product</p>
+        <h3>Three ways to work, from AI suggestions to full auto.</h3>
+        <div class="mini">
+          <div><b>AI-suggested mode</b><span>The AI suggests the next move; the user approves. Working today.</span></div>
+          <div><b>Manual mode</b><span>The user runs the negotiation with the AI’s help. Working today.</span></div>
+          <div><b>Full auto mode</b><span>End-to-end by email. Goes live with bank and billing integrations.</span></div>
+        </div></div>
+
+      <div class="slide glass"><p class="tag">Where we are</p>
+        <h3>The product is built; we are pre-launch.</h3>
+        <div class="mini">
+          <div><b>Built</b><span>A working product that identifies, negotiates and follows up.</span></div>
+          <div><b>Demonstrable</b><span>A demo of the AI-suggested and manual modes is ready to share.</span></div>
+          <div><b>Next</b><span>Connect bank and billing integrations, then switch on full auto mode.</span></div>
+        </div>
+        <p class="note">No users and no revenue yet. The next step is a paid pilot.</p></div>
+
+      <div class="slide glass"><p class="tag">Market</p>
+        <h3>US consumers pay recurring bills every month.</h3>
+        <div class="mini">
+          <div><span class="big">135.76M</span><span>US consumer units (households), 2024</span></div>
+          <div><span class="big">$4,736</span><span>Average yearly spend per household on utilities, fuels and public services, 2024</span></div>
+          <div><span class="big">≈ $643B</span><span>Combined yearly spend across all households (our calculation: 135.76M × $4,736)</span></div>
+        </div>
+        <p class="note">Source: U.S. Bureau of Labor Statistics, Consumer Expenditure Surveys, 2024. The combined figure is our own calculation and covers utilities, fuels and public services only.</p></div>
+
+      <div class="slide glass"><p class="tag">Business model</p>
+        <h3>How NIXIT earns.</h3>
+        <div class="mini">
+          <div><b>Service fee</b><span>$30 a month, plus $1 each time a negotiation chat is started. AI usage is passed to the customer at actual cost.</span></div>
+          <div><b>Success fee</b><span>When a bill is lowered, a share of the first year’s savings, charged once. The exact share is set in the pilot.</span></div>
+          <div><b>Add-ons</b><span>Optional features at about $2 to $3 each, keeping the total under $50 a month.</span></div>
+        </div>
+        <p class="note">Prices are our plan and are untested. The pilot will measure savings per bill and retention.</p></div>
+
+      <div class="slide glass"><p class="tag">Plan</p>
+        <h3>Three phases. Marketing scales only after retention is proven.</h3>
+        <div class="mini">
+          <div><b>1. Set up</b><span>Incorporate in the US, connect bank and billing APIs, run security testing.</span></div>
+          <div><b>2. Paid pilot</b><span>Launch to a limited group of paying users and measure savings and retention.</span></div>
+          <div><b>3. Scale</b><span>Put marketing budget behind the channels the pilot shows are working.</span></div>
+        </div></div>
+
+    </div>
+    <div class="cta dl" style="justify-content:flex-start">
+      <a class="btn" href="https://drive.google.com/file/d/1IXl1hI6NOGMVakR6qvOncpOn1z_GU0bO/view?usp=drivesdk" target="_blank" rel="noopener">Open the full deck (PDF)</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>The founder.</h2>
+    <div class="founder glass">
+      <p><b style="color:var(--ink)">Bilal Ahmad Warsi</b> is the solo founder of NIXIT. He is based in India, is building for the US market, and will incorporate a US company as the company grows.</p>
+      <p style="margin-top:18px"><a href="mailto:prempuja992244@gmail.com">prempuja992244@gmail.com</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/bilal-ahmad-warsi-320684455" target="_blank" rel="noopener">LinkedIn</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>© 2026 NIXIT. Pre-launch. No customer results are claimed on this page.</footer>
+</body>
+</html>
